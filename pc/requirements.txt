@@ -1,0 +1,4 @@
+opencv-python
+numpy
+pyvirtualcam; python_version < "3.15"
+sounddevice

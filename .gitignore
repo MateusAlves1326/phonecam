@@ -1,0 +1,16 @@
+# Android / Gradle / IDE
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+.vscode/
+# Python
+__pycache__/
+.venv/
+# Binarios publicados em Releases e chaves de assinatura
+dist/
+*.apk
+*.jks
+*.keystore
+keystore.properties
