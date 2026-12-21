@@ -90,3 +90,9 @@ O servidor não tem senha. Enquanto ele roda, qualquer aparelho na mesma rede po
 - H.264 no lugar de JPEG
 - Sincronia entre áudio e vídeo
 - Senha de acesso
+
+## Licença
+
+[MIT](LICENSE). O modelo `pc/models/humanseg.onnx` vem do OpenCV Zoo e segue a licença Apache 2.0.
+
+Contribuições: pull requests só de colaboradores autorizados. Para sugerir algo, abra uma issue.
