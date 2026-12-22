@@ -81,7 +81,7 @@ cd pc
 .\build_exe.ps1
 ```
 
-Cria `dist\PhoneCam.exe` (um arquivo só, com Python, OpenCV e o modelo dentro). Como não é assinado, o Windows pode mostrar o aviso do SmartScreen na primeira vez. A webcam virtual só entra se o Python usado na geração tiver o `pyvirtualcam` (Python 3.14 ou anterior).
+Cria `dist\PhoneCam.exe` (um arquivo só, com Python, OpenCV e o modelo dentro). Como não é assinado, o Windows pode mostrar o aviso do SmartScreen na primeira vez. O script usa um ambiente `pc\.venv` com o Python 3.14 (o `pyvirtualcam`, da webcam virtual, ainda não existe para o 3.15) e o cria sozinho na primeira vez.
 
 ## Gerar o APK
 
