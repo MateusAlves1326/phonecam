@@ -2,7 +2,7 @@
 
 Usa a câmera e o microfone de um celular Android como webcam no PC (Windows), por cabo USB ou Wi-Fi.
 
-**Baixe o app em [Releases](https://github.com/MateusAlves1326/phonecam/releases/latest) e siga o [COMO_USAR.md](COMO_USAR.md).**
+**Baixe o app do celular (`.apk`) e o programa do PC (`PhoneCam.exe`) em [Releases](https://github.com/MateusAlves1326/phonecam/releases/latest) e siga o [COMO_USAR.md](COMO_USAR.md).**
 
 ## Recursos
 
@@ -17,7 +17,7 @@ Usa a câmera e o microfone de um celular Android como webcam no PC (Windows), p
 ## Como funciona
 
 ```
-Celular (Kotlin/CameraX)                servidor Python (PC)
+Celular (Kotlin/CameraX)                PhoneCam.exe / server.py (PC)
   vídeo JPEG + áudio PCM  --TCP 5000-->  efeitos  --+--> http://localhost:8080/        (navegador, OBS)
                                                     +--> http://localhost:8080/video   (stream MJPEG)
                                                     +--> webcam virtual (--vcam)       (Zoom, Discord, Meet)
@@ -30,7 +30,9 @@ O celular captura e comprime. O servidor faz o recorte de pessoa e os efeitos.
 
 | Caminho | Conteúdo |
 |---|---|
-| `pc/server.py` | Recebe do celular, serve o stream, o painel e a webcam virtual |
+| `pc/app.py` | Programa do PC com janela (abre o servidor, mostra o IP, opções) |
+| `pc/build_exe.ps1` | Gera o `dist\PhoneCam.exe` com o PyInstaller |
+| `pc/server.py` | Recebe do celular, serve o stream, o painel e a webcam virtual (também roda sozinho, pela linha de comando) |
 | `pc/effects.py` | Efeitos de fundo |
 | `pc/audio.py` | Saída do microfone |
 | `pc/models/humanseg.onnx` | Modelo PP-HumanSeg (OpenCV Zoo, Apache 2.0) |
@@ -40,6 +42,8 @@ O celular captura e comprime. O servidor faz o recorte de pessoa e os efeitos.
 | `android/.../MicCapture.kt` | Gravação do microfone |
 
 ## Opções do servidor
+
+Na janela do `PhoneCam.exe` ficam as principais (orientação, espelhar, webcam virtual, microfone). As demais valem para `python server.py`:
 
 | Opção | Padrão | Função |
 |---|---|---|
@@ -69,6 +73,15 @@ Cada mensagem do celular para o PC:
 | 1 a 5 | Frame JPEG + efeito escolhido no app |
 | 14 | Áudio PCM 16 bits, mono, 48 kHz |
 | 15 | Foto de fundo (JPEG) |
+
+## Gerar o PhoneCam.exe
+
+```powershell
+cd pc
+.\build_exe.ps1
+```
+
+Cria `dist\PhoneCam.exe` (um arquivo só, com Python, OpenCV e o modelo dentro). Como não é assinado, o Windows pode mostrar o aviso do SmartScreen na primeira vez. A webcam virtual só entra se o Python usado na geração tiver o `pyvirtualcam` (Python 3.14 ou anterior).
 
 ## Gerar o APK
 

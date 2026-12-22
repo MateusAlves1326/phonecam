@@ -29,6 +29,15 @@ class Speaker:
             print(f"[mic] audio indisponivel: {e}")
             self.stream = None
 
+    def close(self):
+        if self.stream is not None:
+            try:
+                self.stream.stop()
+                self.stream.close()
+            except Exception:
+                pass
+            self.stream = None
+
     def write(self, pcm):
         if self.stream is None:
             return

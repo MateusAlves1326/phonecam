@@ -62,7 +62,6 @@ class Latest:
 
 state = Latest()
 effects = Effects()
-speaker = None  # saida do audio, criada no main()
 
 
 def fit(frame, w, h):
@@ -138,7 +137,7 @@ def process_frames(slot, args):
             state.publish(img, jpg.tobytes())
 
 
-def handle_phone(conn, addr, args):
+def handle_phone(conn, addr, args, server):
     print(f"[cam] celular conectado: {addr[0]}")
     state.connected = True
     conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -153,8 +152,8 @@ def handle_phone(conn, addr, args):
             choice, rot = rot >> 12, rot & 0x0FFF
             data = recv_exact(conn, size)
             if choice == AUDIO:
-                if speaker is not None:
-                    speaker.write(data)
+                if server.speaker is not None:
+                    server.speaker.write(data)
                 continue
             if choice == BACKGROUND_IMAGE:
                 effects.set_image(data)
@@ -170,20 +169,37 @@ def handle_phone(conn, addr, args):
         print(f"[cam] conexao encerrada: {e}")
     finally:
         slot.close()
-        state.connected = False
+        with server.lock:
+            server.conns.discard(conn)
+            state.connected = bool(server.conns)
         conn.close()
 
 
-def phone_listener(args):
-    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("0.0.0.0", args.port))
-    srv.listen(1)
+def close_quietly(conn):
+    try:
+        conn.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    conn.close()
+
+
+def phone_listener(srv, args, server):
     print(f"[cam] aguardando celular na porta {args.port}")
-    while True:
-        conn, addr = srv.accept()
-        # um celular por vez: a conexao nova assume
-        threading.Thread(target=handle_phone, args=(conn, addr, args), daemon=True).start()
+    while not server.stop_event.is_set():
+        try:
+            conn, addr = srv.accept()
+        except socket.timeout:
+            continue
+        except OSError:
+            break
+        # um celular por vez: a conexao nova assume e derruba a antiga
+        with server.lock:
+            for old in server.conns:
+                close_quietly(old)
+            server.conns = {conn}
+        threading.Thread(target=handle_phone, args=(conn, addr, args, server),
+                         daemon=True).start()
+    srv.close()
 
 
 PANEL = """<!doctype html><meta charset="utf-8"><title>PhoneCam</title>
@@ -198,6 +214,8 @@ a.on{background:#4f8cff}
 
 
 class MjpegHandler(BaseHTTPRequestHandler):
+    stop_event = threading.Event()
+
     def log_message(self, *a):
         pass
 
@@ -242,7 +260,7 @@ class MjpegHandler(BaseHTTPRequestHandler):
         self.end_headers()
         seq = -1
         try:
-            while True:
+            while not self.stop_event.is_set():
                 seq, jpg = state.wait_new(seq)
                 if jpg is None:
                     continue
@@ -253,28 +271,79 @@ class MjpegHandler(BaseHTTPRequestHandler):
             pass
 
 
-def http_server(args):
-    httpd = ThreadingHTTPServer(("0.0.0.0", args.http_port), MjpegHandler)
-    httpd.daemon_threads = True
-    print(f"[http] stream MJPEG em http://localhost:{args.http_port}/video")
-    httpd.serve_forever()
+def virtual_camera(args, server):
+    try:
+        import pyvirtualcam
+
+        kwargs = {"backend": args.backend} if args.backend else {}
+        black = np.zeros((args.height, args.width, 3), np.uint8)
+        with pyvirtualcam.Camera(args.width, args.height, args.fps,
+                                 fmt=pyvirtualcam.PixelFormat.BGR, **kwargs) as cam:
+            print(f"[vcam] webcam virtual ativa: {cam.device}")
+            while not server.stop_event.is_set():
+                frame = state.frame if state.frame is not None else black
+                cam.send(frame)
+                cam.sleep_until_next_frame()
+    except Exception as e:  # sem OBS/UnityCapture instalado, ou sem a biblioteca
+        print(f"[vcam] webcam virtual indisponivel: {e}")
 
 
-def virtual_camera(args):
-    import pyvirtualcam
+class Server:
+    """Servidor do PC: recebe o celular na porta TCP e serve o video em HTTP.
 
-    kwargs = {"backend": args.backend} if args.backend else {}
-    black = np.zeros((args.height, args.width, 3), np.uint8)
-    with pyvirtualcam.Camera(args.width, args.height, args.fps,
-                             fmt=pyvirtualcam.PixelFormat.BGR, **kwargs) as cam:
-        print(f"[vcam] webcam virtual ativa: {cam.device}")
-        while True:
-            frame = state.frame if state.frame is not None else black
-            cam.send(frame)
-            cam.sleep_until_next_frame()
+    start() levanta OSError se uma das portas ja estiver em uso; stop() desliga tudo."""
+
+    def __init__(self, args):
+        self.args = args
+        self.stop_event = threading.Event()
+        self.lock = threading.Lock()
+        self.conns = set()
+        self.speaker = None
+        self.phone_srv = None
+        self.httpd = None
+
+    def start(self):
+        a = self.args
+        phone = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            phone.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            phone.bind(("0.0.0.0", a.port))
+            phone.listen(5)
+            phone.settimeout(0.5)
+            MjpegHandler.stop_event = self.stop_event
+            self.httpd = ThreadingHTTPServer(("0.0.0.0", a.http_port), MjpegHandler)
+        except OSError:
+            phone.close()
+            raise
+        self.httpd.daemon_threads = True
+        self.phone_srv = phone
+        state.frame = state.jpeg = None
+        state.connected = False
+        effects.mode = a.fundo
+        if a.audio != "nao":
+            self.speaker = Speaker(a.audio)
+        print(f"[fx] efeitos em http://localhost:{a.http_port}/painel")
+        print(f"[http] stream MJPEG em http://localhost:{a.http_port}/video")
+        threading.Thread(target=phone_listener, args=(phone, a, self), daemon=True).start()
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        if a.vcam:
+            threading.Thread(target=virtual_camera, args=(a, self), daemon=True).start()
+
+    def stop(self):
+        self.stop_event.set()
+        with self.lock:
+            for conn in self.conns:
+                close_quietly(conn)
+            self.conns = set()
+        if self.httpd is not None:
+            self.httpd.shutdown()
+            self.httpd.server_close()
+        if self.speaker is not None:
+            self.speaker.close()
+        state.connected = False
 
 
-def main():
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description="PhoneCam - servidor do PC")
     p.add_argument("--port", type=int, default=5000, help="porta TCP do celular")
     p.add_argument("--http-port", type=int, default=8080, help="porta do stream MJPEG")
@@ -289,22 +358,22 @@ def main():
                    help="efeito de fundo inicial (troque ao vivo em /painel)")
     p.add_argument("--audio", default=CABLE,
                    help="saida para o microfone do celular (parte do nome); 'nao' desliga")
-    args = p.parse_args()
-    global speaker
-    if args.audio != "nao":
-        speaker = Speaker(args.audio)
-    effects.mode = args.fundo
+    return p.parse_args(argv)
 
-    print(f"[fx] efeitos em http://localhost:{args.http_port}/painel")
-    threading.Thread(target=phone_listener, args=(args,), daemon=True).start()
-    threading.Thread(target=http_server, args=(args,), daemon=True).start()
-    if args.vcam:
-        threading.Thread(target=virtual_camera, args=(args,), daemon=True).start()
+
+def main():
+    args = parse_args()
+    server = Server(args)
+    try:
+        server.start()
+    except OSError as e:
+        raise SystemExit(f"nao foi possivel abrir as portas {args.port}/{args.http_port}: {e}")
     try:
         while True:
             time.sleep(1)
     except KeyboardInterrupt:
         print("\nencerrando")
+        server.stop()
 
 
 if __name__ == "__main__":

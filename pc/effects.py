@@ -1,5 +1,6 @@
 """Efeitos de fundo: recorta a pessoa com o PP-HumanSeg (OpenCV Zoo) e trata o resto."""
 import os
+import sys
 import threading
 
 import cv2
@@ -14,7 +15,9 @@ MODES = {
     "imagem": "Imagem (escolhida no app)",
 }
 
-MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "humanseg.onnx")
+# empacotado (PyInstaller) os arquivos ficam em sys._MEIPASS
+BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+MODEL = os.path.join(BASE, "models", "humanseg.onnx")
 
 
 def _blur(img):
