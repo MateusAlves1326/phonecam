@@ -300,7 +300,7 @@ class CameraService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.presence_video_online)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("PhoneCam")
             .setContentText(
                 if (useMic && micAllowed()) "Camera e microfone ligados, transmitindo para o PC"

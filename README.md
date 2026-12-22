@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="96" alt="Ícone do PhoneCam"></p>
+
 # PhoneCam
 
 Usa a câmera e o microfone de um celular Android como webcam no PC (Windows), por cabo USB ou Wi-Fi.
@@ -31,6 +33,7 @@ O celular captura e comprime. O servidor faz o recorte de pessoa e os efeitos.
 | Caminho | Conteúdo |
 |---|---|
 | `pc/app.py` | Programa do PC com janela (abre o servidor, mostra o IP, opções) |
+| `pc/icon/make_icons.py` | Desenha e gera os ícones do app e do programa do PC |
 | `pc/build_exe.ps1` | Gera o `dist\PhoneCam.exe` com o PyInstaller |
 | `pc/server.py` | Recebe do celular, serve o stream, o painel e a webcam virtual (também roda sozinho, pela linha de comando) |
 | `pc/effects.py` | Efeitos de fundo |

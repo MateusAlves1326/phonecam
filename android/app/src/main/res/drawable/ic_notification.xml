@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- celular (contorno) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M8,1.5h8a2.5,2.5 0 0 1 2.5,2.5v16a2.5,2.5 0 0 1 -2.5,2.5h-8a2.5,2.5 0 0 1 -2.5,-2.5v-16a2.5,2.5 0 0 1 2.5,-2.5zM8,3.5a0.5,0.5 0 0 0 -0.5,0.5v16a0.5,0.5 0 0 0 0.5,0.5h8a0.5,0.5 0 0 0 0.5,-0.5v-16a0.5,0.5 0 0 0 -0.5,-0.5z" />
+    <!-- lente -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,8.5a3.5,3.5 0 1 0 0.001,0zM12,10.6a1.4,1.4 0 1 1 -0.001,0z" />
+</vector>

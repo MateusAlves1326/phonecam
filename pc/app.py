@@ -18,6 +18,7 @@ import webbrowser
 from tkinter import ttk
 
 import server as srv
+from effects import BASE
 
 PORT = int(os.environ.get("PHONECAM_PORT", 5000))
 HTTP_PORT = int(os.environ.get("PHONECAM_HTTP_PORT", 8080))
@@ -108,6 +109,11 @@ class App(tk.Tk):
         self.title(f"PhoneCam {VERSION}")
         self.configure(bg=BG)
         self.resizable(False, False)
+        try:
+            self.icon = tk.PhotoImage(file=os.path.join(BASE, "icon", "phonecam.png"))
+            self.iconphoto(True, self.icon)
+        except tk.TclError:
+            pass
         self.cfg = load_config()
         self.log_queue = queue.Queue()
         sys.stdout = sys.stderr = LogWriter(self.log_queue)

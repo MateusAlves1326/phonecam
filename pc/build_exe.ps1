@@ -12,6 +12,8 @@ if (-not (Test-Path $python)) {
 if ($LASTEXITCODE) { throw "pip falhou" }
 & $python -m PyInstaller --noconfirm --onefile --windowed --name PhoneCam `
     --add-data "$PSScriptRoot\models\humanseg.onnx;models" `
+    --add-data "$PSScriptRoot\icon\phonecam.png;icon" `
+    --icon "$PSScriptRoot\icon\phonecam.ico" `
     --collect-all _sounddevice_data `
     --distpath ..\dist --workpath ..\build\pyinstaller --specpath ..\build `
     app.py
