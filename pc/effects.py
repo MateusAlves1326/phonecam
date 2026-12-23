@@ -1,4 +1,5 @@
 """Efeitos de fundo: recorta a pessoa com o PP-HumanSeg (OpenCV Zoo) e trata o resto."""
+
 import os
 import sys
 import threading
@@ -43,7 +44,7 @@ def _cover(image, w, h):
     nw, nh = max(w, round(iw * scale)), max(h, round(ih * scale))
     resized = cv2.resize(image, (nw, nh), interpolation=cv2.INTER_AREA)
     x, y = (nw - w) // 2, (nh - h) // 2
-    return resized[y:y + h, x:x + w]
+    return resized[y : y + h, x : x + w]
 
 
 BACKGROUNDS = {"desfocar": _blur, "escurecer": _dark, "cinza": _gray}
@@ -68,8 +69,9 @@ class Effects:
         with self.lock:
             if self.net is None:
                 self.net = cv2.dnn.readNet(MODEL)
-            blob = cv2.dnn.blobFromImage(img, 1 / 127.5, (192, 192), (127.5, 127.5, 127.5),
-                                         swapRB=True)
+            blob = cv2.dnn.blobFromImage(
+                img, 1 / 127.5, (192, 192), (127.5, 127.5, 127.5), swapRB=True
+            )
             self.net.setInput(blob)
             person = self.net.forward()[0, 1]
             if self.previous is not None:
@@ -77,7 +79,9 @@ class Effects:
             self.previous = person
         # aperta a transicao para reduzir o halo em volta da pessoa
         person = np.clip((person - 0.3) / 0.4, 0, 1).astype(np.float32)
-        return cv2.resize(person, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+        return cv2.resize(
+            person, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR
+        )
 
     def apply(self, img, mode):
         image = self.image
